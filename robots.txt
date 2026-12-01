@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tulgar232-source.github.io/tulgar-kurye/sitemap.xml

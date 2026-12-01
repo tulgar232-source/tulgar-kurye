@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TULGAR KURYE</title>
-<meta name="description" content="Kocaeli içi moto, arabalı, acil, VIP ve şehirler arası kurye. Fiyat hesapla, çağır, haritadan takip et." />
+<title>Tulgar Kurye | Kocaeli Kurye</title>
+<meta name="description" content="Tulgar Kurye, Kocaeli'de moto, arabalı, acil ve VIP kurye hizmeti sunar. İlçeler arası fiyat hesaplayın, kurye çağırın ve gönderiyi canlı takip edin." />
+<link rel="canonical" href="https://tulgar232-source.github.io/tulgar-kurye/" />
+<meta property="og:title" content="Tulgar Kurye | Kocaeli Kurye" />
+<meta property="og:description" content="Tulgar Kurye, Kocaeli'de moto, arabalı, acil ve VIP kurye hizmeti sunar. Fiyat hesaplayın, çağırın, canlı takip edin." />
+<meta property="og:url" content="https://tulgar232-source.github.io/tulgar-kurye/" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:type" content="website" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"LocalBusiness","name":"Tulgar Kurye","url":"https://tulgar232-source.github.io/tulgar-kurye/","telephone":"+908504550090","email":"merhaba@tulgarkurye.com","areaServed":"Kocaeli","address":{"@type":"PostalAddress","streetAddress":"Ömerağa Mah. Ankara Cad. No:42","addressLocality":"İzmit","addressRegion":"Kocaeli","addressCountry":"TR"}}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
@@ -706,7 +715,7 @@ function render() {
   if (!ROUTES[state.route]) state.route = "yok";
   if (state.route === "yonetim" && !adminOn()) state.route = "giris";
   const y = stickScroll ? (document.scrollingElement?.scrollTop || 0) : 0;
-  document.title = ROUTES[state.route] + " · TULGAR KURYE";
+  document.title = state.route === "anasayfa" ? "Tulgar Kurye | Kocaeli Kurye" : (ROUTES[state.route] + " · Tulgar Kurye");
   document.getElementById("app").innerHTML = header() + `<main>${views[state.route]()}</main>` + footer() + wa() + (state.sheet ? sheet(state.sheet) : "") + (state.checkout ? payModal() : "");
   if (state.route === "cagir") { syncOrderForm(); paintQuote(document.getElementById("create-form"), "q-price", "q-eta", "q-lines"); }
   if (state.route === "fiyat") { syncPriceForm(document.getElementById("price-form")); paintQuote(document.getElementById("price-form"), "p-price", "p-eta", "p-lines"); }
