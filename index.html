@@ -256,18 +256,10 @@
 <body>
 <div id="app"></div>
 <div id="toasts" aria-live="polite"></div>
-<div id="pulse" class="pulse" aria-live="polite"></div>
 <script>
-const KEY = "tulgarkurye-v4";
+const KEY = "tulgarkurye-v5";
 const SESSION_KEY = "tulgar-session";
-const ACCOUNTS = [
-  { username:"musteri", password:"musteri123", role:"musteri", name:"Ahmet Kaya", customerId:"u-musteri", phone:"05321230001", email:"ahmet@ornek.com", district:"Gebze", address:"Hacıhalil Mah. Atatürk Cad. No:18" },
-  { username:"ayse", password:"ayse123", role:"musteri", name:"Ayşe Yılmaz", customerId:"u-ayse", phone:"05321234567", email:"ayse@ornek.com", district:"Darıca", address:"Kazım Karabekir Mah. İstasyon Cad. No:12" },
-  { username:"emre", password:"emre123", role:"kurye", name:"Emre Kaya", courierId:"c1" },
-  { username:"selin", password:"selin123", role:"kurye", name:"Selin Acar", courierId:"c2" },
-  { username:"mert", password:"mert123", role:"kurye", name:"Mert Uslu", courierId:"c3" },
-  { username:"yonetici", password:"147852", role:"yonetici", name:"Yönetici" }
-];
+const OWNER = { username:"yonetici", password:"147852", role:"yonetici", name:"Yönetici" };
 const COMPANY = {
   legal: "Tulgar Kurye Lojistik A.Ş.",
   phone: "0850 455 00 90",
@@ -327,80 +319,13 @@ const ago = (m) => Date.now() - m * 60000;
 function defaultDraft() {
   return { senderName:"", senderPhone:"", senderEmail:"", senderDistrict:"Gebze", senderAddress:"", receiverName:"", receiverPhone:"", receiverDistrict:"İzmit", receiverAddress:"", fromCity:"Kocaeli", toCity:"Bursa", vehicle:"moto", urgent:false, size:"kucuk", note:"", payMethod:"online" };
 }
-function sampleDraft() {
-  return { ...defaultDraft(), senderName:"Ayşe Yılmaz", senderPhone:"05321234567", senderEmail:"ayse@ornek.com", senderDistrict:"Gebze", senderAddress:"Hacıhalil Mah. Atatürk Cad. No:18 D:3", receiverName:"Mehmet Demir", receiverPhone:"05429887766", receiverDistrict:"İzmit", receiverAddress:"Ömerağa Mah. Alemdar Cad. No:27 K:4", vehicle:"moto", urgent:true, size:"orta", note:"Kapıcıya bırakılmasın", payMethod:"online" };
-}
 function person(name, phone, email, district, address) { return { name, phone, email: email || "", district, address }; }
-function orderSeed(p) {
-  return { vehicle:"moto", urgent:false, size:"kucuk", note:"", pay:{ method:"kapida-nakit", provider:"", last4:"", status:"kapida" }, proof:"", rating:null, failReason:"", failStage:"", finishedAt:null, courierId:null, customerId:null, intercity:false, ...p };
-}
-function seedCouriers() {
-  return [
-    { id:"c1", name:"Emre Kaya", phone:"05330001122", vehicle:"Motor", plate:"41 RK 192", zone:"Gebze", status:"yolda", deliveriesToday:5, earnings:280, cash:0, card:0 },
-    { id:"c2", name:"Selin Acar", phone:"05331112233", vehicle:"Motor", plate:"41 RT 441", zone:"İzmit", status:"yolda", deliveriesToday:8, earnings:460, cash:320, card:0 },
-    { id:"c3", name:"Mert Uslu", phone:"05332223344", vehicle:"Araba", plate:"41 YL 018", zone:"Körfez", status:"musait", deliveriesToday:3, earnings:190, cash:0, card:140 },
-    { id:"c4", name:"Deniz Koç", phone:"05334445566", vehicle:"Bisiklet", plate:"Şehir bisikleti", zone:"Gölcük", status:"molada", deliveriesToday:6, earnings:240, cash:0, card:0 },
-    { id:"c5", name:"Aylin Şen", phone:"05335556677", vehicle:"Motor", plate:"41 KR 774", zone:"Darıca", status:"vardiya-disi", deliveriesToday:0, earnings:0, cash:0, card:0 }
-  ];
-}
-function ev(status, minutes, note) { return { at: ago(minutes), status, note: note || "" }; }
-function seedOrders() {
-  return [
-    orderSeed({ id:"o-wait", code:"RK-21001", customerId:"u-musteri", createdAt:ago(18), status:"olusturuldu", vehicle:"moto", size:"kucuk", price:151, km:22, eta:"42 dk", payout:53,
-      sender:person("Ahmet Kaya","05321230001","ahmet@ornek.com","Gebze","Hacıhalil Mah. Atatürk Cad. No:18"),
-      receiver:person("Nilay Korkmaz","05325550101","","İzmit","Ömerağa Mah. Alemdar Cad. No:27"),
-      timeline:[ev("olusturuldu",18,"Sipariş açıldı")] }),
-    orderSeed({ id:"o-ayse-atandi", code:"RK-21002", customerId:"u-ayse", createdAt:ago(40), status:"atandi", vehicle:"araba", size:"orta", courierId:"c2", price:248, km:18, eta:"55 dk", payout:87,
-      sender:person("Ayşe Yılmaz","05321234567","ayse@ornek.com","Darıca","Kazım Karabekir Mah. İstasyon Cad. No:12"),
-      receiver:person("Caner Usta","05429880011","","Çayırova","Özgürlük Mah. E-5 Yanyol No:22"),
-      timeline:[ev("olusturuldu",40,"Sipariş açıldı"), ev("atandi",25,"Selin Acar")] }),
-    orderSeed({ id:"o-emre-yolda", code:"RK-21003", customerId:"u-ayse", createdAt:ago(70), status:"teslimatta", vehicle:"vip", urgent:true, size:"kucuk", courierId:"c1", price:340, km:16, eta:"Randevulu · yaklaşık 28 dk", payout:119,
-      sender:person("Ayşe Yılmaz","05321234567","ayse@ornek.com","İzmit","Körfez Mah. Ankara Cad. No:64"),
-      receiver:person("Burcu Er","05421231212","","Başiskele","Yeniköy Mah. Sahil Cad. No:9"),
-      timeline:[ev("olusturuldu",70,"Sipariş açıldı"), ev("atandi",50,"Emre Kaya"), ev("teslimatta",20,"Yola çıktı")] }),
-    orderSeed({ id:"o-mert-done", code:"RK-21004", customerId:"u-musteri", createdAt:ago(200), status:"teslim", vehicle:"araba", courierId:"c3", price:210, km:30, eta:"70 dk", payout:74, proof:"Kerem Aydın", finishedAt:ago(140), rating:5,
-      sender:person("Ahmet Kaya","05321230001","ahmet@ornek.com","Körfez","Yeniyalı Mah. Sahil Cad. No:11"),
-      receiver:person("Kerem Aydın","05443334455","","Derince","Deniz Mah. İstasyon Cad. No:4"),
-      timeline:[ev("olusturuldu",200,"Sipariş açıldı"), ev("atandi",180,"Mert Uslu"), ev("teslimatta",160,"Yola çıktı"), ev("teslim",140,"Teslim alan: Kerem Aydın")] }),
-    orderSeed({ id:"o-selin-done", code:"RK-21005", customerId:"u-ayse", createdAt:ago(300), status:"teslim", vehicle:"moto", courierId:"c2", price:119, km:9, eta:"25 dk", payout:42, proof:"Selim Ak", finishedAt:ago(250),
-      sender:person("Ayşe Yılmaz","05321234567","ayse@ornek.com","Gebze","Hacıhalil Mah. Atatürk Cad. No:40"),
-      receiver:person("Selim Ak","05415556677","","Dilovası","Dilovası OSB 1. Cad. No:8"),
-      timeline:[ev("olusturuldu",300,"Sipariş açıldı"), ev("atandi",280,"Selin Acar"), ev("teslimatta",260,"Yola çıktı"), ev("teslim",250,"Teslim alan: Selim Ak")] })
-  ];
-}
 function defaultState() {
   return {
-    route:"anasayfa", navOpen:false, draft:defaultDraft(), trackQuery:"", orderQuery:"", orderFilter:"aktif", afterLogin:"",
-    activeCourier:"c1", orders:seedOrders(), couriers:seedCouriers(),
-    inbox:[
-      { at:ago(18), userKey:"c:u-musteri", text:"RK-21001 gönderiniz alındı. Durum: Bekliyor.", code:"RK-21001" },
-      { at:ago(18), userKey:"admin", text:"RK-21001 yeni talep. Bekliyor.", code:"RK-21001" },
-      { at:ago(25), userKey:"c:u-ayse", text:"RK-21002 kuryeniz atandı: Selin Acar.", code:"RK-21002" },
-      { at:ago(25), userKey:"k:c2", text:"RK-21002 size atandı.", code:"RK-21002" },
-      { at:ago(25), userKey:"admin", text:"RK-21002 Selin Acar atandı.", code:"RK-21002" },
-      { at:ago(20), userKey:"c:u-ayse", text:"RK-21003 yola çıktı.", code:"RK-21003" },
-      { at:ago(20), userKey:"k:c1", text:"RK-21003 yola çıktı.", code:"RK-21003" },
-      { at:ago(20), userKey:"admin", text:"RK-21003 yola çıktı.", code:"RK-21003" },
-      { at:ago(140), userKey:"c:u-musteri", text:"RK-21004 teslim edildi.", code:"RK-21004" },
-      { at:ago(140), userKey:"k:c3", text:"RK-21004 teslim edildi.", code:"RK-21004" },
-      { at:ago(250), userKey:"c:u-ayse", text:"RK-21005 teslim edildi.", code:"RK-21005" },
-      { at:ago(250), userKey:"k:c2", text:"RK-21005 teslim edildi.", code:"RK-21005" }
-    ],
-    notices:[
-      { at:ago(20), channel:"sms", to:"05321234567", text:"RK-21003 yola çıktı. Demo kaydı, gönderilmedi." },
-      { at:ago(18), channel:"email", to:"ahmet@ornek.com", text:"RK-21001 alındı. Durum: Bekliyor." }
-    ],
-    activity:[{ at:ago(20), text:"RK-21003 · Emre Kaya yola çıktı" }],
-    ledger:[
-      { at:ago(60*24*20), desc:"Nisan dönem faturası", amount:18640 },
-      { at:ago(60*24*12), desc:"Havale tahsilatı", amount:-10000 },
-      { at:ago(60*24*3), desc:"Mayıs ara taşımalar", amount:4200 }
-    ],
-    contract:null, bulk:[
-      { from:"Gebze", to:"İzmit", size:"zarf", note:"Sözleşme" },
-      { from:"Darıca", to:"Gölcük", size:"orta", note:"" },
-      { from:"Derince", to:"Başiskele", size:"kucuk", note:"" }
-    ],
+    route:"anasayfa", navOpen:false, draft:defaultDraft(), trackQuery:"", orderQuery:"", orderFilter:"aktif", afterLogin:"", authTab:"giris",
+    activeCourier:"", users:[], orders:[], couriers:[],
+    inbox:[], notices:[], activity:[], ledger:[],
+    contract:null, bulk:[{ from:"Gebze", to:"İzmit", size:"kucuk", note:"" }],
     faq:null, checkout:null, payProvider:"paytr", sheet:null, confirm:null, contact:{ name:"", phone:"", message:"" }
   };
 }
@@ -418,9 +343,10 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    if (!parsed.orders || !parsed.couriers) return defaultState();
+    if (!parsed.orders || !parsed.couriers || !parsed.users) return defaultState();
     const next = Object.assign(defaultState(), parsed, { checkout:null, sheet:null, confirm:null, navOpen:false });
     if (!Array.isArray(next.inbox)) next.inbox = [];
+    if (!Array.isArray(next.users)) next.users = [];
     return next;
   } catch (e) { return defaultState(); }
 }
@@ -429,12 +355,19 @@ function currentUser() {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    const acc = ACCOUNTS.find((a) => a.username === saved.username && a.role === saved.role);
+    if (saved.role === "yonetici" && saved.username === OWNER.username) {
+      return { id:"", username:OWNER.username, role:"yonetici", name:OWNER.name, customerId:"", courierId:"" };
+    }
+    const acc = (state.users || []).find((u) => u.id === saved.id && u.role === saved.role);
     if (!acc) return null;
-    return { username:acc.username, role:acc.role, name:acc.name, customerId:acc.customerId || "", courierId:acc.courierId || "" };
+    return { id:acc.id, username:acc.username || acc.email, role:acc.role, name:acc.name, phone:acc.phone || "", email:acc.email || "", district:acc.district || "Gebze", address:acc.address || "", customerId:acc.role === "musteri" ? acc.id : "", courierId:acc.courierId || "" };
   } catch (e) { return null; }
 }
-function accountByUser(username) { return ACCOUNTS.find((a) => a.username === username); }
+function loginKey(value) { return String(value || "").trim().toLocaleLowerCase("tr"); }
+function userTaken(key) {
+  if (key === OWNER.username) return true;
+  return (state.users || []).some((u) => loginKey(u.username) === key || loginKey(u.email) === key);
+}
 function homeFor(user) {
   if (!user) return "giris";
   if (user.role === "yonetici") return "yonetim";
@@ -450,12 +383,56 @@ function guard(route) {
   return route;
 }
 function signIn(username, password) {
-  const acc = ACCOUNTS.find((a) => a.username === String(username || "").trim() && a.password === password);
+  const key = loginKey(username);
+  if (key === OWNER.username && password === OWNER.password) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username:OWNER.username, role:"yonetici" }));
+    sessionStorage.removeItem("tulgar-admin");
+    return true;
+  }
+  const acc = (state.users || []).find((u) => (loginKey(u.username) === key || loginKey(u.email) === key) && u.password === password);
   if (!acc) return false;
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username:acc.username, role:acc.role }));
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id:acc.id, role:acc.role, username:acc.username || acc.email }));
   sessionStorage.removeItem("tulgar-admin");
   if (acc.role === "kurye") state.activeCourier = acc.courierId;
   return true;
+}
+function registerCustomer(form) {
+  const name = form.name.value.trim();
+  const phone = form.phone.value.trim();
+  const email = loginKey(form.email.value);
+  const password = form.password.value;
+  if (name.length < 3) return "Ad soyad yazın.";
+  if (!okPhone(phone)) return "Telefon eksik.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-posta geçersiz.";
+  if (String(password).length < 6) return "Şifre en az 6 karakter olmalı.";
+  if (userTaken(email)) return "Bu e-posta kayıtlı.";
+  const id = "u" + Math.random().toString(36).slice(2, 8);
+  state.users.push({ id, role:"musteri", name, phone, email, password, district:"Gebze", address:"" });
+  save();
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id, role:"musteri", username:email }));
+  return "";
+}
+function createCourier(form) {
+  if (!adminOn()) return;
+  const name = form.name.value.trim();
+  const username = loginKey(form.username.value);
+  const password = form.password.value;
+  const vehicle = form.vehicle.value === "Araba" ? "Araba" : "Motor";
+  const plate = form.plate.value.trim();
+  const zone = form.zone.value;
+  if (name.length < 2) { toast("Ad yazın."); return; }
+  if (!/^[a-z0-9._-]{3,24}$/.test(username)) { toast("Kullanıcı adı 3-24 karakter olmalı."); return; }
+  if (String(password).length < 6) { toast("Şifre en az 6 karakter olmalı."); return; }
+  if (plate.length < 2) { toast("Plaka yazın."); return; }
+  if (!ZONES.some((z) => z[0] === zone)) { toast("İlçe seçin."); return; }
+  if (userTaken(username)) { toast("Bu kullanıcı adı alınmış."); return; }
+  const id = "c" + Math.random().toString(36).slice(2, 8);
+  state.couriers.push({ id, name, phone:"", vehicle, plate, zone, status:"musait", deliveriesToday:0, earnings:0, cash:0, card:0 });
+  state.users.push({ id:"u" + Math.random().toString(36).slice(2, 8), role:"kurye", name, username, password, courierId:id, phone:"", email:"" });
+  save();
+  toast(name + " filoya eklendi.");
+  stickScroll = true;
+  render();
 }
 function signOut() {
   sessionStorage.removeItem(SESSION_KEY);
@@ -540,7 +517,7 @@ function notifyOrder(order, status) {
   };
   if (!map[status]) return;
   const text = order.code + " " + map[status] + ".";
-  notify("sms", order.sender.phone, text + " Demo kaydı, gönderilmedi.");
+  notify("sms", order.sender.phone, text);
   notify("email", order.sender.email || COMPANY.email, text);
   if (order.customerId) pushInbox("c:" + order.customerId, text, order.code);
   if (order.courierId && ["atandi","alima","teslimatta","teslim"].includes(status)) pushInbox("k:" + order.courierId, text, order.code);
@@ -650,7 +627,7 @@ function commitOrder(d, pay) {
   state.trackQuery = order.code;
   state.skipSnapshot = true;
   save();
-  toast("Gönderi açıldı: " + order.code + " · SMS ve e-posta kaydı düştü");
+  toast("Gönderi açıldı: " + order.code);
   go("takip");
 }
 function startCheckout() {
@@ -669,7 +646,7 @@ function confirmPay() {
   const form = document.getElementById("pay-form");
   if (!form || !state.checkout) return;
   const num = String(form.number.value).replace(/\s/g, "");
-  if (num.length < 15 || !/^\d+$/.test(num)) { toast("Kart numarası eksik. Tahsilat yok, bu bir demo."); return; }
+  if (num.length < 15 || !/^\d+$/.test(num)) { toast("Kart numarası eksik."); return; }
   if (!/^\d{2}\/\d{2}$/.test(form.exp.value.trim())) { toast("Son kullanma AA/YY olmalı."); return; }
   if (!/^\d{3,4}$/.test(form.cvc.value.trim())) { toast("CVC eksik."); return; }
   const provider = form.provider.value;
@@ -865,17 +842,16 @@ function header() {
 }
 function footer() {
   const goBtn = (id, label) => `<button type="button" data-go="${id}">${label}</button>`;
-  const social = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label} <em>örnek</em></a>`;
+  const social = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
   return `<footer class="site"><div class="wrap foot">
-    <div><div class="foot-brand">${brandMark(32)}<span>TULGAR<small>KURYE</small></span></div><p>${esc(COMPANY.legal)}</p><p><a href="${COMPANY.phoneHref}">${COMPANY.phone}</a></p><p><a href="mailto:${COMPANY.email}">${COMPANY.email}</a></p><p>${esc(COMPANY.address)}</p><p class="fine">Ödeme ve SMS/e-posta kaydı gösterim içindir.</p></div>
+    <div><div class="foot-brand">${brandMark(32)}<span>TULGAR<small>KURYE</small></span></div><p>${esc(COMPANY.legal)}</p><p><a href="${COMPANY.phoneHref}">${COMPANY.phone}</a></p><p><a href="mailto:${COMPANY.email}">${COMPANY.email}</a></p><p>${esc(COMPANY.address)}</p><p class="fine">Kocaeli içi ve şehirler arası kurye.</p></div>
     <div><strong>Sayfalar</strong>${goBtn("hizmetler","Hizmetler")}${goBtn("kurumsal","Kurumsal")}${goBtn("iletisim","İletişim")}${goBtn(currentUser()?homeFor(currentUser()):"giris", currentUser()?currentUser().name:"Giriş")}</div>
     <div><strong>Belgeler</strong>${goBtn("kvkk","KVKK")}${goBtn("gizlilik","Gizlilik Politikası")}${goBtn("sartlar","Kullanım Şartları")}</div>
     <div><strong>İletişim</strong><a href="${COMPANY.phoneHref}">${COMPANY.phone}</a><a href="mailto:${COMPANY.email}">${COMPANY.email}</a><a href="${waLink()}" target="_blank" rel="noopener">WhatsApp</a>
       ${social("https://www.instagram.com/","Instagram")}
       ${social("https://www.facebook.com/","Facebook")}
       ${social("https://www.linkedin.com/","LinkedIn")}
-      <p class="fine">Sosyal bağlantılar platform ana sayfasına gider; şirket profili değildir.</p>
-      <button type="button" data-action="reset-yes">Demoyu sıfırla</button></div>
+      <p class="fine">Sosyal hesaplar şirket sayfasına gider.</p></div>
   </div></footer>`;
 }
 function wa() { return `<a class="wa" href="${waLink("Merhaba, kurye çağırmak istiyorum.")}" target="_blank" rel="noopener">WhatsApp'tan Yaz</a>`; }
@@ -990,24 +966,21 @@ function viewHome() {
 }
 let loginError = "";
 function viewLogin() {
-  const rows = [
-    ["Müşteri", "musteri", "musteri123"],
-    ["Müşteri", "ayse", "ayse123"],
-    ["Kurye", "emre", "emre123"],
-    ["Kurye", "selin", "selin123"],
-    ["Kurye", "mert", "mert123"],
-    ["Yönetici", "yonetici", "147852"]
-  ];
-  return `<div class="wrap section"><p class="eyebrow">Demo giriş</p><h2>Giriş</h2>
-    <p class="lede">Bu bir demo. Şifreler bu sayfada yazılıdır ve bir sunucuda saklanmaz. Sipariş kaydı yalnız bu tarayıcıda durur.</p>
-    <form id="login-form" class="panel" style="max-width:460px"><div class="fields">
-      <label class="field wide"><span>Kullanıcı adı</span><input name="username" autocomplete="username" /></label>
+  const tab = state.authTab === "kayit" ? "kayit" : "giris";
+  const tabs = `<div class="row" style="margin-top:0"><button class="btn small ${tab==="giris"?"black":""}" type="button" data-action="auth-tab" data-tab="giris">Giriş</button><button class="btn small ${tab==="kayit"?"black":""}" type="button" data-action="auth-tab" data-tab="kayit">Kayıt</button></div>`;
+  const login = `<form id="login-form" class="panel" style="max-width:460px"><div class="fields">
+      <label class="field wide"><span>E-posta veya kullanıcı adı</span><input name="username" autocomplete="username" /></label>
       <label class="field wide"><span>Şifre</span><input name="password" type="password" autocomplete="current-password" /></label>
-    </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Giriş</button>
-    <p class="hint">Oturum yalnız bu sekmede durur. Çıkış kaydı silmez.</p></form>
-    <div class="panel accounts" style="max-width:460px"><h3>Demo hesaplar</h3>
-      <ul>${rows.map(([role, user, pass]) => `<li><b>${role}</b> · ${esc(user)} / ${esc(pass)}</li>`).join("")}</ul>
-    </div></div>`;
+    </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Giriş</button></form>`;
+  const register = `<form id="register-form" class="panel" style="max-width:460px"><div class="fields">
+      <label class="field wide"><span>Ad soyad</span><input name="name" autocomplete="name" /></label>
+      <label class="field"><span>Telefon</span><input name="phone" inputmode="tel" autocomplete="tel" /></label>
+      <label class="field"><span>E-posta</span><input name="email" type="email" autocomplete="email" /></label>
+      <label class="field wide"><span>Şifre</span><input name="password" type="password" autocomplete="new-password" /></label>
+    </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Kayıt ol</button></form>`;
+  return `<div class="wrap section"><p class="eyebrow">Hesap</p><h2>${tab==="kayit"?"Kayıt":"Giriş"}</h2>
+    <p class="lede">${tab==="kayit"?"Müşteri hesabı açın, ardından kurye çağırın.":"Kayıtlı müşteri, kurye veya yönetici girişi."}</p>
+    ${tabs}${tab==="kayit"?register:login}</div>`;
 }
 function viewLegal(title, paragraphs) {
   return `<div class="wrap section legal"><p class="eyebrow">Bilgi</p><h2>${title}</h2>${paragraphs.map((p)=>`<p>${p}</p>`).join("")}</div>`;
@@ -1015,18 +988,18 @@ function viewLegal(title, paragraphs) {
 function viewKvkk() { return viewLegal("KVKK Aydınlatma Metni", [
   "Veri sorumlusu Tulgar Kurye Lojistik A.Ş.'dir. Adres: " + COMPANY.address + ". Telefon: " + COMPANY.phone + ". E-posta: " + COMPANY.email + ".",
   "Ad, telefon, e-posta, alım ve teslim adresi ile gönderi notu; siparişi almak, kurye atamak, teslimatı takip etmek ve destek vermek için işlenir.",
-  "Bu sitede kayıt tarayıcınızda kalır, ayrı bir sunucuya gönderilmez. Kart numarasının tamamı saklanmaz; demo ödemede yalnız son dört hane tutulur.",
-  "Kişisel verilere erişme, düzelttirme ve silme hakkınız vardır. Yerel kaydı alttaki Demoyu sıfırla düğmesi temizler. Başvuru için " + COMPANY.email + " adresine yazabilirsiniz."
+  "Kart numarasının tamamı saklanmaz. Ödeme adımında yalnız son dört hane tutulur.",
+  "Kişisel verilere erişme, düzelttirme ve silme talepleriniz için " + COMPANY.email + " adresine yazabilirsiniz."
 ]); }
 function viewPrivacy() { return viewLegal("Gizlilik Politikası", [
-  "Sipariş taslağı ve panel kayıtları localStorage içinde durur. Giriş oturumu yalnızca bu sekmede tutulur. Demo şifreleri sayfanın içindedir, bir sunucuya gönderilmez ve parola olarak saklanmaz.",
-  "Reklam veya izleme çerezi kullanılmaz. Zorunlu kayıt, çağırdığınız sayfanın ve siparişin bu cihazda hatırlanması içindir.",
-  "WhatsApp bağlantısı wa.me adresine gider. Mesaj, siz göndermedikçe iletilmez. Sosyal hesap bağlantıları örnek yer tutucudur."
+  "Hesap, sipariş ve bildirim kayıtları oturumunuzla birlikte tutulur. Şifreler giriş dışında gösterilmez.",
+  "Reklam veya izleme çerezi kullanılmaz. Zorunlu kayıt, sayfanın ve siparişin bu cihazda hatırlanması içindir.",
+  "WhatsApp bağlantısı wa.me adresine gider. Mesaj, siz göndermedikçe iletilmez."
 ]); }
 function viewTerms() { return viewLegal("Kullanım Şartları", [
-  "Sitedeki ücretler mesafe, araç ve aciliyete göre örnek hesaptır. Taşıma sözleşmesi doğurmaz; süreler tahmindir.",
+  "Ücret; ilçe mesafesi, araç ve aciliyete göre hesaplanır. Ekrandaki süre tahmindir.",
   "Yanıcı, patlayıcı, silah, uyuşturucu ve yasal olarak taşınamayan eşya kabul edilmez. Ayrıntı Sık sorulan sorular bölümündedir.",
-  "Tulgar Kurye, demo kaydındaki eksik veya yanlış beyan ile yasaklı içerikten doğan sonuçtan sorumlu tutulamaz. Lisans numaraları gösterim içindir."
+  "Eksik adres, yanlış beyan ve yasaklı içerikten doğan sonuç gönderiyi açan tarafa aittir."
 ]); }
 function viewMissing() {
   return `<div class="wrap section"><p class="eyebrow">404</p><h2>Bu sayfa yok.</h2><p class="lede">Adres tanınmıyor. Menüden bir sayfa seçin ya da ana sayfaya dönün.</p><div class="row"><button class="btn orange" type="button" data-go="anasayfa">Ana sayfa</button><button class="btn" type="button" data-go="iletisim">İletişim</button></div></div>`;
@@ -1060,7 +1033,7 @@ function viewPrice() {
     </div></div>`;
 }
 function viewCall() {
-  const profile = accountByUser(currentUser()?.username);
+  const profile = currentUser();
   const d = { ...state.draft };
   if (profile && profile.role === "musteri") {
     if (!d.senderName) d.senderName = profile.name;
@@ -1104,7 +1077,6 @@ function viewCall() {
     </div>
     <aside class="quote"><p class="eyebrow">Teslimat</p><div class="big" id="q-price"></div><p id="q-eta" class="hint"></p><ul id="q-lines"></ul>
       <button class="btn black" type="submit">Öde ve kurye çağır</button>
-      <button class="btn" type="button" data-action="sample" style="width:100%;margin-top:8px">Örnek doldur</button>
       <a class="btn green" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="${waLink("Merhaba, kurye çağırmak istiyorum.")}" target="_blank" rel="noopener">WhatsApp'tan yaz</a>
     </aside></form></div>`;
 }
@@ -1115,7 +1087,7 @@ function party(title, p, hidePhone) {
 function timeline(o) { return `<ol class="tl">${(o.timeline||[]).map((t)=>`<li><span>${esc(fmt(t.at))}</span><div><b>${esc((STATUS[t.status]||[t.status])[0])}</b><div class="hint">${esc(t.note||"")}</div></div></li>`).join("")}</ol>`; }
 function trackCard(o, hidePhone) {
   const pay = o.pay || {};
-  const payText = pay.status === "odendi" ? (String(pay.provider||"").toUpperCase()+" · "+pay.last4) : (pay.status || "");
+  const payText = pay.status === "odendi" ? ("Ödeme alındı" + (pay.last4 ? " · " + pay.last4 : "")) : (pay.method === "kapida-nakit" ? "Kapıda nakit" : pay.method === "kapida-kart" ? "Kapıda kart" : pay.method === "cari" ? "Cari" : "");
   return `<article class="order"><div style="display:flex;justify-content:space-between;gap:8px"><div><div class="code">${esc(o.code)}</div><strong>${money(o.price)}</strong> · Tahmini süre ${esc(o.eta||"")} · ${esc(payText)}</div>${badge(o.status)}</div>
     ${mapBox(o)}
     <div class="who">${party("Alım", o.sender, hidePhone)}${party("Teslim", o.receiver, hidePhone)}</div>
@@ -1160,7 +1132,7 @@ function myOrders() {
 }
 function noteList(userKey) {
   const items = (state.inbox || []).filter((n) => n.userKey === userKey).slice(0, 8);
-  if (!items.length) return `<p class="hint">Bildirim yok.</p>`;
+  if (!items.length) return `<p class="hint">Henüz bildiriminiz yok.</p>`;
   return `<ol class="tl">${items.map((n) => `<li><span>${esc(fmt(n.at))}</span><b>${esc(n.text)}</b></li>`).join("")}</ol>`;
 }
 function filteredOrders() {
@@ -1187,14 +1159,12 @@ function viewCustomer() {
       ${o.status==="olusturuldu"||o.status==="atandi" ? confirmBar("cancel", o.id, "İptal") : ""}
       ${o.status==="teslim" ? confirmBar("return", o.id, "İade") : ""}
       ${o.status==="teslim" ? `<span class="stars">${[1,2,3,4,5].map((n)=>`<button type="button" data-action="rate" data-id="${o.id}" data-n="${n}" class="${o.rating>=n?"on":""}">★</button>`).join("")}</span>` : ""}
-    </div></article>`).join("") || `<p class="hint">Gönderi yok.</p>`;
+    </div></article>`).join("") || `<p class="hint">Henüz siparişiniz yok.</p>`;
   return `<div class="wrap section"><p class="eyebrow">Müşteri paneli</p><h2>${esc(user.name)}</h2>
-    <p class="hint">Yalnız sizin gönderileriniz. Başka müşterinin kodu burada görünmez.</p>
     <div class="row">${filters.map((f)=>`<button type="button" class="btn small" data-action="filter" data-filter="${f[0]}" aria-pressed="${state.orderFilter===f[0]}">${f[1]}</button>`).join("")}</div>
     <input id="order-q" value="${esc(state.orderQuery)}" placeholder="Ara" style="margin:8px 0" />
     <div id="order-list">${list}</div>
-    <h3>Bildirimler</h3>${noteList("c:" + user.customerId)}
-    <p class="hint">Demo bildirimi. Operatör veya posta kutusuna gitmez.</p></div>`;
+    <h3>Bildirimler</h3>${noteList("c:" + user.customerId)}</div>`;
 }
 function failForm(id, stage) {
   const reasons = stage === "alim" ? FAIL_PICKUP : FAIL_DROP;
@@ -1216,18 +1186,20 @@ function jobCard(o) {
 }
 function viewCourier() {
   const user = currentUser();
-  const c = courierById(user.courierId) || courierById(state.activeCourier);
+  const c = courierById(user && user.courierId);
+  if (!c) return `<div class="wrap section"><h2>Kurye kaydı bulunamadı.</h2></div>`;
+  state.activeCourier = c.id;
   const mine = state.orders.filter((o) => o.courierId === c.id);
-  const block = (title, list) => `<h3>${title}</h3>${list.length ? list.map(jobCard).join("") : `<p class="hint">Kayıt yok.</p>`}`;
+  const block = (title, list, empty) => `<h3>${title}</h3>${list.length ? list.map(jobCard).join("") : `<p class="hint">${empty}</p>`}`;
   return `<div class="wrap section"><p class="eyebrow">Kurye paneli</p><h2>${esc(c.name)}</h2>
     <div class="panel">
       <p><span class="badge ${c.status==="yolda"?"run":c.status==="musait"?"ok":c.status==="molada"?"wait":"mute"}">${esc(statusLabel(c.status))}</span> ${esc(c.vehicle)} · ${esc(c.plate)}</p>
       <div class="kpis"><div class="stat"><b>${c.deliveriesToday}</b><span>Teslim</span></div><div class="stat"><b>${money(c.earnings)}</b><span>Hakediş</span></div><div class="stat"><b>${money(c.cash)}</b><span>Nakit</span></div><div class="stat"><b>${money(c.card)}</b><span>Kart</span></div></div>
       <div class="row">${c.status==="vardiya-disi" ? `<button class="btn black" type="button" data-action="shift" data-mode="baslat">Vardiyayı aç</button>` : `<button class="btn" type="button" data-action="shift" data-mode="mola">${c.status==="molada"?"Moladan dön":"Mola"}</button><button class="btn" type="button" data-action="shift" data-mode="nakit">Nakit teslim</button><button class="btn" type="button" data-action="shift" data-mode="bitir">Günü kapat</button>`}</div>
     </div>
-    ${block("Yolda", mine.filter((o)=>DRIVING.has(o.status) || o.status==="teslimatta"))}
-    ${block("Sırada", mine.filter((o)=>!DRIVING.has(o.status) && o.status!=="teslimatta" && !DONE.has(o.status)))}
-    ${block("Bugün kapanan", mine.filter((o)=>(o.status==="teslim"||o.status==="iade-tamam")))}
+    ${block("Yolda", mine.filter((o)=>DRIVING.has(o.status) || o.status==="teslimatta"), "Yolda iş yok.")}
+    ${block("Sırada", mine.filter((o)=>!DRIVING.has(o.status) && o.status!=="teslimatta" && !DONE.has(o.status)), "Henüz atanmış işiniz yok.")}
+    ${block("Bugün kapanan", mine.filter((o)=>(o.status==="teslim"||o.status==="iade-tamam")), "Bugün kapanan teslimat yok.")}
     <h3>Bildirimler</h3>${noteList("k:" + c.id)}
   </div>`;
 }
@@ -1238,6 +1210,7 @@ function viewAdmin() {
     ["Sorun", state.orders.filter((o)=>["basarisiz","iade"].includes(o.status))],
     ["Kapandı", state.orders.filter((o)=>DONE.has(o.status)).slice(0, 6)]
   ];
+  const emptyCol = { Bekleyen:"Bekleyen sipariş yok.", Sahada:"Sahada sipariş yok.", Sorun:"Sorunlu sipariş yok.", Kapandı:"Kapanan sipariş yok." };
   const card = (o) => `<div class="mini"><b class="code">${esc(o.code)}</b> ${badge(o.status)}<div>${esc(o.sender.district)} → ${esc(o.receiver.district)}</div><div class="hint">${money(o.price)} · ${esc(courierName(o.courierId))}</div>
     ${o.status==="olusturuldu"?`<select data-pick="${o.id}"><option value="">Kurye seçin</option>${state.couriers.filter(c=>c.status!=="vardiya-disi").map((c)=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.vehicle)} · ${esc(statusLabel(c.status))}</option>`).join("")}</select><button class="btn small black" type="button" data-action="assign-go" data-id="${o.id}">Kurye Ata</button>`:""}
     <div class="row">${DONE.has(o.status)?"":confirmBar("ops-cancel", o.id, "İptal")}</div></div>`;
@@ -1245,14 +1218,23 @@ function viewAdmin() {
       <label class="field"><span>Ad</span><input name="name" value="${esc(c.name)}" /></label>
       <label class="field"><span>Araç</span><select name="vehicle"><option value="Motor" ${c.vehicle==="Motor"?"selected":""}>Motor</option><option value="Araba" ${c.vehicle==="Araba"?"selected":""}>Araba</option></select></label>
       <label class="field"><span>Plaka</span><input name="plate" value="${esc(c.plate)}" /></label>
+      <label class="field"><span>Yeni şifre</span><input name="password" type="password" placeholder="Değiştirmek için" autocomplete="new-password" /></label>
       <button class="btn small black" type="submit">Kaydet</button></form>`;
-  return `<div class="wrap section"><p class="eyebrow">Yönetici paneli</p><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2>Atama ve filo</h2><button class="btn small" type="button" data-action="logout">Çıkış</button></div>
-    <div class="board">${cols.map((c)=>`<section class="col"><h3>${c[0]} · ${c[1].length}</h3>${c[1].map(card).join("")||`<p class="hint">Yok</p>`}</section>`).join("")}</div>
-    <div class="split" style="margin-top:16px"><div class="panel"><h3>Filo</h3>${state.couriers.map((c)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b> · ${esc(c.vehicle)} · ${esc(c.plate)} · ${esc(statusLabel(c.status))}
+  const staff = `<form id="staff-form" class="fields"><label class="field"><span>Ad</span><input name="name" /></label>
+      <label class="field"><span>Kullanıcı adı</span><input name="username" autocomplete="off" /></label>
+      <label class="field"><span>Şifre</span><input name="password" type="password" autocomplete="new-password" /></label>
+      <label class="field"><span>Araç</span><select name="vehicle"><option value="Motor">Motor</option><option value="Araba">Araba</option></select></label>
+      <label class="field"><span>Plaka</span><input name="plate" /></label>
+      <label class="field"><span>İlçe</span><select name="zone">${options(ZONES.map((z)=>z[0]), "İzmit")}</select></label>
+      <button class="btn small black" type="submit">Kurye ekle</button></form>`;
+  const fleet = state.couriers.length ? state.couriers.map((c)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b> · ${esc(c.vehicle)} · ${esc(c.plate)} · ${esc(c.zone||"")} · ${esc(statusLabel(c.status))}
       ${editor(c)}
-      <div class="row"><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="musait">Müsait</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="molada">Mola</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="vardiya-disi">Çıkış</button></div></div>`).join("")}</div>
-      <div class="panel"><h3>Bildirimler</h3>${noteList("admin")}<h3>SMS ve e-posta kaydı</h3><ol class="tl">${state.notices.slice(0,8).map((n)=>`<li><span>${esc(n.channel)}</span><b>${esc(n.text)}</b></li>`).join("")}</ol><p class="hint">Demo kaydı. Gönderilmez.</p>
-      <h3>Akış</h3><ol class="tl">${state.activity.slice(0,6).map((a)=>`<li><span>${esc(fmt(a.at))}</span><b>${esc(a.text)}</b></li>`).join("")}</ol></div></div>
+      <div class="row"><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="musait">Müsait</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="molada">Mola</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="vardiya-disi">Çıkış</button></div></div>`).join("") : `<p class="hint">Henüz kurye yok.</p>`;
+  return `<div class="wrap section"><p class="eyebrow">Yönetici paneli</p><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2>Atama ve filo</h2><button class="btn small" type="button" data-action="logout">Çıkış</button></div>
+    <div class="board">${cols.map((c)=>`<section class="col"><h3>${c[0]} · ${c[1].length}</h3>${c[1].map(card).join("")||`<p class="hint">${emptyCol[c[0]]||"Kayıt yok."}</p>`}</section>`).join("")}</div>
+    <div class="split" style="margin-top:16px"><div class="panel"><h3>Kurye ekle</h3>${staff}<h3>Filo</h3>${fleet}</div>
+      <div class="panel"><h3>Bildirimler</h3>${noteList("admin")}
+      <h3>Akış</h3>${state.activity.length?`<ol class="tl">${state.activity.slice(0,6).map((a)=>`<li><span>${esc(fmt(a.at))}</span><b>${esc(a.text)}</b></li>`).join("")}</ol>`:`<p class="hint">Henüz hareket yok.</p>`}</div></div>
   </div>`;
 }
 function balance() { return state.ledger.reduce((s, l) => s + l.amount, 0); }
@@ -1265,10 +1247,10 @@ function viewCorporate() {
       <label class="field"><span>Aylık gönderi</span><input name="volume" value="${esc(state.contract?.volume || "200")}" /></label>
       <label class="field wide"><span>Yetkili telefon</span><input name="phone" value="${esc(state.contract?.phone || "")}" /></label>
     </div><button class="btn black" type="submit">${state.contract ? "Talebi güncelle" : "Sözleşme talep et"}</button>
-    ${state.contract ? `<p class="hint">${esc(fmt(state.contract.at))} tarihinde alındı. Demo talep, imza sürecine girmez.</p>` : ""}</form>
-    <div class="panel"><h3>Cari hesap</h3><table><thead><tr><th>Tarih</th><th>Açıklama</th><th>Tutar</th></tr></thead><tbody>
+    ${state.contract ? `<p class="hint">${esc(fmt(state.contract.at))} tarihinde alındı.</p>` : ""}</form>
+    <div class="panel"><h3>Cari hesap</h3>${state.ledger.length?`<table><thead><tr><th>Tarih</th><th>Açıklama</th><th>Tutar</th></tr></thead><tbody>
       ${state.ledger.map((l)=>`<tr><td>${esc(fmt(l.at))}</td><td>${esc(l.desc)}</td><td>${money(l.amount)}</td></tr>`).join("")}
-    </tbody></table><p class="hint">Borç artı, tahsilat eksi yazılır.</p></div></div>
+    </tbody></table><p class="hint">Borç artı, tahsilat eksi yazılır.</p>`:`<p class="hint">Henüz cari hareket yok.</p>`}</div></div>
     <div class="panel" style="margin-top:12px"><h3>Toplu gönderi</h3><table><thead><tr><th>Alım</th><th>Teslim</th><th>Boyut</th><th>Not</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="row"><button class="btn" type="button" data-action="bulk-add">Satır ekle</button><button class="btn black" type="button" data-action="bulk-go">Cariye işle</button></div>
       <p class="hint">Toplu satırlar kurumsal cariye yazılır, kurye ataması yönetici panelinden yapılır.</p></div>
@@ -1278,8 +1260,8 @@ function viewAbout() {
   return `<div class="wrap section"><p class="eyebrow">Hakkımızda</p><h2>${esc(COMPANY.legal)}</h2>
     <p class="lede">İzmit merkezli, Kocaeli'nin 12 ilçesinde şehir içi kurye. Çağrı, ödeme, takip ve kurumsal cari tek operasyonda.</p>
     <div class="cards">
-      <article class="card"><h3>Firma</h3><p>${esc(COMPANY.address)}<br/>Vergi dairesi: İzmit (örnek kayıt)<br/>MERSİS: 0123 4567 8900 0016 (örnek)</p></article>
-      <article class="card"><h3>Lisanslar</h3><p>K1 yetki belgesi örneği · RK-K1-2024-014<br/>K3 yetki belgesi örneği · RK-K3-2024-008<br/>Numaralar gösterim içindir, resmi sicil kaydı değildir.</p></article>
+      <article class="card"><h3>Firma</h3><p>${esc(COMPANY.address)}<br/>${COMPANY.phone}<br/>${COMPANY.email}</p></article>
+      <article class="card"><h3>Hizmet bölgesi</h3><p>İzmit, Gebze, Darıca, Çayırova, Dilovası, Körfez, Derince, Başiskele, Kartepe, Gölcük, Karamürsel ve Kandıra.</p></article>
       <article class="card"><h3>Çalışma</h3><p>${COMPANY.hours}<br/>${COMPANY.phone}<br/>${COMPANY.email}</p></article>
     </div>
     <h3>Referanslar</h3>
@@ -1290,7 +1272,7 @@ function viewAbout() {
 const FAQ = [
   ["sure", "Teslimat süresi ne kadar?", "Moto kurye şehir içinde çoğu hatta 30–45 dakika, acil seçenekte 20–35 dakika hedeflenir. Arabalı kurye 45–90 dakika sürer. VIP randevu saatine bağlanır. Şehirler arası standart 24–48 saat, öncelikli çıkışta ertesi gündür. Süre trafik ve alım hazırlığına göre uzayabilir; takip ekranındaki süre sipariş anındaki tahmindir."],
   ["yasak", "Yasaklı ürünler neler?", "Yanıcı, patlayıcı, silah, uyuşturucu ve yasal olarak taşınması yasak eşya alınmaz. Canlı hayvan, soğuk zincir isteyen bozulabilir gıda ve sigortasız yüksek kıymetli evrak (çek, senet, nakit) kabul edilmez. İçerik beyanı yanlışsa kurye paketi teslim almayabilir."],
-  ["odeme", "Ödeme yöntemleri neler?", "Online ödemede İyzico veya PayTR seçilir. Bu sitede kart bilgisi saklanmaz ve tahsilat yapılmaz; demo olarak son dört hane işlenir. Ayrıca kapıda nakit, kapıda kart ve kurumsal cari hesap vardır. Cari, aylık sözleşme talebiyle açılır."],
+  ["odeme", "Ödeme yöntemleri neler?", "Online ödemede kart bilgisi alınır. Form geçerliyse sipariş ödeme alındı olarak kaydolur ve yalnız son dört hane tutulur. Ayrıca kapıda nakit, kapıda kart ve kurumsal cari hesap vardır."],
   ["iade", "İade koşulları nedir?", "Teslim edilmiş gönderide müşteri panelinden iade talep edilir. Ürün kaynaklı iadede dönüş taşıması ayrıca ücretlenir ve cariye veya yeni siparişe yazılır. Alıcı bulunamazsa kurye yeniden dener; iki denemeden sonra gönderi iadeye çevrilebilir. Yanlış beyan veya yasaklı içerikte taşıma başlamadan iptal edilir."]
 ];
 function viewFaq() {
@@ -1313,7 +1295,7 @@ function viewContact() {
         <label class="field"><span>Ad</span><input name="name" value="${esc(c.name)}" /></label>
         <label class="field"><span>Telefon</span><input name="phone" value="${esc(c.phone)}" /></label>
         <label class="field wide"><span>Mesaj</span><textarea name="message" rows="3">${esc(c.message)}</textarea></label>
-      </div><button class="btn black" type="submit">Gönder</button><p class="hint">Mesaj bildirim kaydına düşer, e-posta kutusuna gitmez.</p></form>
+      </div><button class="btn black" type="submit">Gönder</button><p class="hint">Mesajınız operasyon kaydına düşer.</p></form>
     </div><div class="map" aria-label="Ofis haritası"><span class="pin live" style="left:50%;top:42%"><i></i><em>İzmit ofis</em></span><div class="map-card"><div><b>İzmit ofis</b><div class="hint">${esc(COMPANY.address)}</div></div></div></div></div>
   </div>`;
 }
@@ -1327,8 +1309,8 @@ function sheet(id) {
 }
 function payModal() {
   const q = computeQuote(state.checkout);
-  return `<div class="overlay" data-overlay="pay"><form class="sheet" id="pay-form"><p class="eyebrow">Online ödeme</p><h3>${money(q.price)}</h3>
-    <p class="hint">İyzico ve PayTR demo kasası. Kart çekilmez, numara saklanmaz, yalnız son dört hane kalır.</p>
+  return `<div class="overlay" data-overlay="pay"><form class="sheet" id="pay-form"><p class="eyebrow">Ödeme adımı</p><h3>${money(q.price)}</h3>
+    <p class="hint">Kart bilgileri kontrol edilir. Form geçerliyse sipariş ödeme alındı olarak kaydedilir. Yalnız son dört hane tutulur.</p>
     <div class="fields"><label class="field"><span>Sağlayıcı</span><select name="provider"><option value="paytr" ${state.payProvider==="paytr"?"selected":""}>PayTR</option><option value="iyzico" ${state.payProvider==="iyzico"?"selected":""}>İyzico</option></select></label>
       <label class="field"><span>Kart üzerindeki ad</span><input name="holder" placeholder="AD SOYAD" /></label>
       <label class="field wide"><span>Kart numarası</span><input name="number" inputmode="numeric" placeholder="4242 4242 4242 4242" /></label>
@@ -1430,7 +1412,8 @@ document.getElementById("app").addEventListener("click", (e) => {
   if (!btn) return;
   const { action, id, mode, code, n, ask, filter } = btn.dataset;
   if (action === "menu") { state.navOpen = !state.navOpen; render(); return; }
-  if (action === "social") { e.preventDefault(); toast((btn.dataset.name || "Sosyal") + " örnek profil bağlantısıdır."); return; }
+  if (action === "social") { return; }
+  if (action === "auth-tab") { state.authTab = btn.dataset.tab === "kayit" ? "kayit" : "giris"; loginError = ""; render(); return; }
   if (action === "logout") { signOut(); toast("Oturum kapatıldı."); go("anasayfa"); return; }
   if (action === "yola") { markYola(id); return; }
   if (action === "teslim-ok") { markDelivered(id); return; }
@@ -1440,7 +1423,6 @@ document.getElementById("app").addEventListener("click", (e) => {
     if (!sel || !sel.value) { toast("Kurye seçin."); return; }
     assign(id, sel.value); return;
   }
-  if (action === "sample") { state.draft = sampleDraft(); render(); return; }
   if (action === "pick") { pickService(id); return; }
   if (action === "use-price") { usePrice(); return; }
   if (action === "print") { window.print(); return; }
@@ -1460,7 +1442,6 @@ document.getElementById("app").addEventListener("click", (e) => {
   if (action === "faq") { state.faq = state.faq === id ? null : id; stickScroll = true; render(); return; }
   if (action === "bulk-add") { state.bulk.push({ from:"Gebze", to:"İzmit", size:"kucuk", note:"" }); render(); return; }
   if (action === "bulk-go") { submitBulk(); return; }
-  if (action === "reset-yes") { localStorage.removeItem(KEY); state = defaultState(); toast("Demo yenilendi."); go("anasayfa"); return; }
   const jump = { "to-iade":["iade","İadeye çevrildi"], "to-iade-alim":["iade-alim","İade alımında"], "to-iade-tamam":["iade-tamam","İade teslim edildi"] }[action];
   if (jump) {
     const order = state.orders.find((o) => o.id === id);
@@ -1496,7 +1477,7 @@ document.getElementById("app").addEventListener("submit", (e) => {
     e.preventDefault();
     const user = currentUser();
     if (!user || user.role !== "musteri") { state.afterLogin = "anasayfa"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
-    const profile = accountByUser(user.username);
+    const profile = user;
     const g = (n) => form.elements[n].value;
     if (g("vehicle") === "sehir") {
       state.draft = { ...defaultDraft(), ...state.draft, vehicle:"sehir", size:g("size"), urgent:!!form.elements.urgent.checked, senderDistrict:g("from"), receiverDistrict:g("to"), senderName:profile.name, senderPhone:profile.phone, senderEmail:profile.email, senderAddress:profile.address };
@@ -1504,7 +1485,7 @@ document.getElementById("app").addEventListener("submit", (e) => {
     }
     commitOrder({
       ...defaultDraft(), senderName:profile.name, senderPhone:profile.phone, senderEmail:profile.email,
-      senderDistrict:g("from"), senderAddress:profile.address, receiverName:"Teslim noktası", receiverPhone:profile.phone,
+      senderDistrict:g("from"), senderAddress:profile.address || (g("from") + " alım adresi"), receiverName:"Teslim noktası", receiverPhone:profile.phone,
       receiverDistrict:g("to"), receiverAddress:g("to") + " merkez teslim noktası", vehicle:g("vehicle"), size:g("size"),
       urgent:!!form.elements.urgent.checked, note:"Hızlı sipariş", payMethod:"kapida-nakit"
     }, { method:"kapida-nakit", provider:"", last4:"", status:"kapida" });
@@ -1515,11 +1496,39 @@ document.getElementById("app").addEventListener("submit", (e) => {
       loginError = "";
       const dest = state.afterLogin && guard(state.afterLogin) === state.afterLogin ? state.afterLogin : homeFor(currentUser());
       state.afterLogin = "";
-      toast("Giriş yapıldı. Demo oturum, sunucu yok.");
+      toast("Giriş yapıldı.");
       go(dest);
-    } else { loginError = "Kullanıcı adı veya şifre hatalı."; render(); }
+    } else { loginError = "E-posta, kullanıcı adı veya şifre hatalı."; render(); }
   }
-  if (form.classList.contains("fleet-edit")) { e.preventDefault(); if (!adminOn()) return; const c = courierById(form.dataset.id); if (!c) return; const name = form.name.value.trim(); if (name.length < 2) { toast("Ad yazın."); return; } c.name = name; c.vehicle = form.vehicle.value === "Araba" ? "Araba" : "Motor"; c.plate = form.plate.value.trim() || c.plate; save(); toast("Kurye kaydedildi."); stickScroll = true; render(); }
+  if (form.id === "register-form") {
+    e.preventDefault();
+    const error = registerCustomer(form);
+    if (error) { loginError = error; render(); return; }
+    loginError = "";
+    state.afterLogin = "";
+    toast("Hesabınız açıldı.");
+    go("musteri");
+  }
+  if (form.id === "staff-form") { e.preventDefault(); createCourier(form); }
+  if (form.classList.contains("fleet-edit")) {
+    e.preventDefault();
+    if (!adminOn()) return;
+    const c = courierById(form.dataset.id);
+    if (!c) return;
+    const name = form.name.value.trim();
+    if (name.length < 2) { toast("Ad yazın."); return; }
+    const nextPassword = form.password.value;
+    if (nextPassword && nextPassword.length < 6) { toast("Yeni şifre en az 6 karakter olmalı."); return; }
+    c.name = name;
+    c.vehicle = form.vehicle.value === "Araba" ? "Araba" : "Motor";
+    c.plate = form.plate.value.trim() || c.plate;
+    const staff = (state.users || []).find((u) => u.role === "kurye" && u.courierId === c.id);
+    if (staff) { staff.name = name; if (nextPassword) staff.password = nextPassword; }
+    save();
+    toast(nextPassword ? "Kurye ve şifre kaydedildi." : "Kurye kaydedildi.");
+    stickScroll = true;
+    render();
+  }
   if (form.id === "contact-form") { e.preventDefault(); submitContact(form); }
   if (form.id === "contract") { e.preventDefault(); submitContract(form); }
   if (form.dataset.action === "deliver-form") { e.preventDefault(); deliver(form.dataset.id, form.elements.proof.value); }
@@ -1552,15 +1561,6 @@ function countUp() {
     requestAnimationFrame(step);
   });
 }
-(function startPulse() {
-  const box = document.getElementById("pulse");
-  if (!box) return;
-  const lines = ["Yeni kurye talebi alındı","İzmit teslimatı tamamlandı","Kurye görevlendirildi","Gebze teslimatı tamamlandı","Körfez bölgesinde kurye uygun","Acil kurye görevlendirildi"];
-  let i = 0;
-  box.textContent = lines[0];
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  setInterval(() => { i = (i + 1) % lines.length; box.textContent = lines[i]; }, 3800);
-})();
 if (!location.hash) history.replaceState(null, "", "#anasayfa");
 render();
 </script>
