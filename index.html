@@ -12,7 +12,7 @@
 <meta property="og:locale" content="tr_TR" />
 <meta property="og:type" content="website" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"LocalBusiness","name":"Tulgar Kurye","url":"https://tulgar232-source.github.io/tulgar-kurye/","telephone":"+908504550090","email":"merhaba@tulgarkurye.com","areaServed":"Kocaeli","address":{"@type":"PostalAddress","streetAddress":"Ömerağa Mah. Ankara Cad. No:42","addressLocality":"İzmit","addressRegion":"Kocaeli","addressCountry":"TR"}}
+{"@context":"https://schema.org","@type":"LocalBusiness","name":"Tulgar Kurye","url":"https://tulgar232-source.github.io/tulgar-kurye/","telephone":"+905304576431","email":"merhaba@tulgarkurye.com","areaServed":"Kocaeli","address":{"@type":"PostalAddress","streetAddress":"Ömerağa Mah. Ankara Cad. No:42","addressLocality":"İzmit","addressRegion":"Kocaeli","addressCountry":"TR"}}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -259,12 +259,12 @@
 <script>
 const KEY = "tulgarkurye-v5";
 const SESSION_KEY = "tulgar-session";
-const OWNER = { username:"yonetici", password:"147852", role:"yonetici", name:"Yönetici" };
+const OWNER = { username:"yonetici", password:"147852", role:"yonetici", name:"Kurucu" };
 const COMPANY = {
   legal: "Tulgar Kurye Lojistik A.Ş.",
-  phone: "0850 455 00 90",
-  phoneHref: "tel:+908504550090",
-  wa: "905324550090",
+  phone: "0530 457 64 31",
+  phoneHref: "tel:+905304576431",
+  wa: "905304576431",
   email: "merhaba@tulgarkurye.com",
   address: "Ömerağa Mah. Ankara Cad. No:42, İzmit / Kocaeli",
   hours: "7/24 çağrı"
@@ -356,7 +356,7 @@ function currentUser() {
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (saved.role === "yonetici" && saved.username === OWNER.username) {
-      return { id:"", username:OWNER.username, role:"yonetici", name:OWNER.name, customerId:"", courierId:"" };
+      return { id:"owner", username:OWNER.username, role:"yonetici", name:"Kurucu", phone:COMPANY.phone, email:COMPANY.email, district:"İzmit", address:COMPANY.address, customerId:"owner", courierId:"" };
     }
     const acc = (state.users || []).find((u) => u.id === saved.id && u.role === saved.role);
     if (!acc) return null;
@@ -374,12 +374,14 @@ function homeFor(user) {
   if (user.role === "kurye") return "kurye";
   return "musteri";
 }
+function isFounder(user) { return !!(user && user.role === "yonetici"); }
+function canPlaceOrder(user) { return !!(user && (user.role === "musteri" || user.role === "yonetici")); }
 function guard(route) {
   const user = currentUser();
-  if (route === "yonetim" && (!user || user.role !== "yonetici")) return "giris";
-  if (route === "kurye" && (!user || user.role !== "kurye")) return "giris";
-  if (route === "musteri" && (!user || user.role !== "musteri")) return "giris";
-  if (route === "cagir" && (!user || user.role !== "musteri")) return "giris";
+  if (route === "yonetim" && !isFounder(user)) return "giris";
+  if (route === "kurye" && !(user && (user.role === "kurye" || isFounder(user)))) return "giris";
+  if (route === "musteri" && !canPlaceOrder(user)) return "giris";
+  if (route === "cagir" && !canPlaceOrder(user)) return "giris";
   return route;
 }
 function signIn(username, password) {
@@ -534,7 +536,9 @@ function setStatus(id, status, note) {
   if (!order) return;
   if (status === "teslimatta" || status === "teslim") {
     const user = currentUser();
-    if (!user || user.role !== "kurye" || user.courierId !== order.courierId) { toast("Bu iş size ait değil."); return; }
+    const courierOk = user && user.role === "kurye" && user.courierId === order.courierId;
+    const founderOk = isFounder(user) && order.courierId;
+    if (!courierOk && !founderOk) { toast("Bu iş size ait değil."); return; }
   }
   order.status = status;
   order.timeline.push({ at:Date.now(), status, note: note || "" });
@@ -605,7 +609,7 @@ function newCode() {
 }
 function commitOrder(d, pay) {
   const user = currentUser();
-  if (!user || user.role !== "musteri") { state.afterLogin = "cagir"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
+  if (!canPlaceOrder(user)) { state.afterLogin = "cagir"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
   if (d.vehicle === "sehir") { d.senderDistrict = d.fromCity; d.receiverDistrict = d.toCity; }
   const q = computeQuote(d);
   const order = {
@@ -632,7 +636,7 @@ function commitOrder(d, pay) {
 }
 function startCheckout() {
   const user = currentUser();
-  if (!user || user.role !== "musteri") { state.afterLogin = "cagir"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
+  if (!canPlaceOrder(user)) { state.afterLogin = "cagir"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
   const d = readCreateForm();
   const error = validate(d);
   const box = document.getElementById("form-error");
@@ -674,7 +678,13 @@ function assign(id, courierId) {
 }
 function ownsJob(order) {
   const user = currentUser();
-  return !!(order && user && user.role === "kurye" && user.courierId === order.courierId);
+  if (!order || !user) return false;
+  if (isFounder(user)) return !!order.courierId;
+  return user.role === "kurye" && user.courierId === order.courierId;
+}
+function ownCustomer(order) {
+  const user = currentUser();
+  return !!(user && order && canPlaceOrder(user) && order.customerId === user.customerId);
 }
 function markYola(id) {
   const order = state.orders.find((o) => o.id === id);
@@ -725,7 +735,7 @@ function cancelOrder(id, ops) {
   const user = currentUser();
   if (ops) {
     if (!user || user.role !== "yonetici") { toast("İptali yalnız yönetici yapar."); return; }
-  } else if (!user || user.role !== "musteri" || order.customerId !== user.customerId) {
+  } else if (!ownCustomer(order)) {
     toast("Bu gönderi size ait değil."); return;
   }
   const allowed = ops ? !DONE.has(order.status) : (order.status === "olusturuldu" || order.status === "atandi");
@@ -737,7 +747,7 @@ function requestReturn(id) {
   const order = state.orders.find((o) => o.id === id);
   const user = currentUser();
   if (!order || order.status !== "teslim") return;
-  if (!user || user.role !== "musteri" || order.customerId !== user.customerId) { toast("Bu gönderi size ait değil."); return; }
+  if (!ownCustomer(order)) { toast("Bu gönderi size ait değil."); return; }
   setStatus(id, "iade", "Müşteri iade talep etti");
   state.confirm = null; stickScroll = true; render();
 }
@@ -768,7 +778,7 @@ function rate(id, n) {
   const order = state.orders.find((o) => o.id === id);
   const user = currentUser();
   if (!order || order.status !== "teslim") return;
-  if (!user || user.role !== "musteri" || order.customerId !== user.customerId) return;
+  if (!ownCustomer(order)) return;
   order.rating = Number(n); save(); stickScroll = true; render();
 }
 function zonePos(name) { const z = ZONES.find((x) => x[0] === name); return z ? { x:z[1], y:z[2] } : { x:50, y:46 }; }
@@ -828,10 +838,14 @@ function render() {
 function sessionChip() {
   const user = currentUser();
   if (!user) return `<button class="btn small" type="button" data-go="giris">Giriş</button>`;
-  return `<span class="session"><button class="btn small" type="button" data-go="${homeFor(user)}">${esc(user.name)}</button><button class="btn small" type="button" data-action="logout">Çıkış</button></span>`;
+  const panels = isFounder(user) ? [["musteri","Müşteri"],["kurye","Kurye"],["yonetim","Yönetici"]].map(([id, label]) => `<button class="btn small ${state.route===id?"black":""}" type="button" data-go="${id}">${label}</button>`).join("") : "";
+  const label = isFounder(user) ? "Kurucu" : user.name;
+  return `<span class="session">${panels}<button class="btn small" type="button" data-go="${homeFor(user)}">${esc(label)}</button><button class="btn small" type="button" data-action="logout">Çıkış</button></span>`;
 }
 function header() {
-  const nav = MENU.map(([id, label]) => `<button type="button" data-go="${id}" class="${state.route === id ? "active" : ""}">${label}</button>`).join("");
+  const items = MENU.slice();
+  if (isFounder(currentUser())) items.push(["musteri","Müşteri"],["kurye","Kurye"],["yonetim","Yönetici"]);
+  const nav = items.map(([id, label]) => `<button type="button" data-go="${id}" class="${state.route === id ? "active" : ""}">${label}</button>`).join("");
   return `<header class="top"><div class="wrap bar">${logo()}
     <nav class="topnav ${state.navOpen ? "open" : ""}">${nav}</nav>
     <div class="bar-actions">
@@ -979,7 +993,7 @@ function viewLogin() {
       <label class="field wide"><span>Şifre</span><input name="password" type="password" autocomplete="new-password" /></label>
     </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Kayıt ol</button></form>`;
   return `<div class="wrap section"><p class="eyebrow">Hesap</p><h2>${tab==="kayit"?"Kayıt":"Giriş"}</h2>
-    <p class="lede">${tab==="kayit"?"Müşteri hesabı açın, ardından kurye çağırın.":"Kayıtlı müşteri, kurye veya yönetici girişi."}</p>
+    <p class="lede">${tab==="kayit"?"Müşteri hesabı açın, ardından kurye çağırın.":"Kayıtlı müşteri, kurye veya kurucu girişi."}</p>
     ${tabs}${tab==="kayit"?register:login}</div>`;
 }
 function viewLegal(title, paragraphs) {
@@ -1035,7 +1049,7 @@ function viewPrice() {
 function viewCall() {
   const profile = currentUser();
   const d = { ...state.draft };
-  if (profile && profile.role === "musteri") {
+  if (profile && canPlaceOrder(profile)) {
     if (!d.senderName) d.senderName = profile.name;
     if (!d.senderPhone) d.senderPhone = profile.phone;
     if (!d.senderEmail) d.senderEmail = profile.email;
@@ -1100,7 +1114,7 @@ function trackCard(o, hidePhone) {
 function matches(o, q) { return [o.code,o.sender.name,o.receiver.name,o.sender.phone,o.receiver.phone,o.sender.district,o.receiver.district].join(" ").toLocaleLowerCase("tr").includes(q); }
 function viewTrack() {
   const user = currentUser();
-  const note = user && user.role === "musteri" ? "Yalnız kendi gönderinizin kodu açılır." : "Kod, size verilen takip numarasıdır. Telefon gösterilmez.";
+  const note = user && user.role === "musteri" ? "Yalnız kendi gönderinizin kodu açılır." : isFounder(user) ? "Kurucu hesabı tüm takip kodlarını açar." : "Kod, size verilen takip numarasıdır. Telefon gösterilmez.";
   return `<div class="wrap section"><p class="eyebrow">Kurye takip</p><h2>Takip numarası.</h2>
     <p class="hint">${note}</p>
     <label class="field"><span>Takip numarası</span><input id="track-q" value="${esc(state.trackQuery)}" placeholder="RK-21001" /></label>
@@ -1127,7 +1141,7 @@ function trackResult() {
 }
 function myOrders() {
   const user = currentUser();
-  if (!user || user.role !== "musteri") return [];
+  if (!canPlaceOrder(user)) return [];
   return state.orders.filter((o) => o.customerId === user.customerId);
 }
 function noteList(userKey) {
@@ -1171,21 +1185,38 @@ function failForm(id, stage) {
   return `<form class="inline" data-action="fail-form" data-id="${id}"><select name="reason"><option value="">Sorun</option>${reasons.map((r)=>`<option>${esc(r)}</option>`).join("")}</select><input name="note" placeholder="Not" /><button type="submit">Bildir</button></form>`;
 }
 function jobCard(o) {
-  const c = courierById(state.activeCourier);
+  const user = currentUser();
+  const founder = isFounder(user);
+  const c = founder ? courierById(o.courierId) : courierById(state.activeCourier);
   let actions = "";
   if (!ownsJob(o)) actions = "";
-  else if (c.status === "vardiya-disi") actions = `<p class="hint">Vardiya kapalı.</p>`;
-  else if (c.status === "molada") actions = `<p class="hint">Mola bitmeden iş ilerlemez.</p>`;
+  else if (!founder && c && c.status === "vardiya-disi") actions = `<p class="hint">Vardiya kapalı.</p>`;
+  else if (!founder && c && c.status === "molada") actions = `<p class="hint">Mola bitmeden iş ilerlemez.</p>`;
   else if (o.status === "atandi" || o.status === "alima" || o.status === "alindi") actions = `<button class="btn black" type="button" data-action="yola" data-id="${o.id}">Yola Çıktım</button>`;
   else if (o.status === "teslimatta") actions = `<button class="btn black" type="button" data-action="teslim-ok" data-id="${o.id}">Teslim Edildi</button>`;
   else if (o.status === "basarisiz") actions = `<button class="btn black" type="button" data-action="retry" data-id="${o.id}">Yeniden dene</button>`;
-  return `<article class="job"><div style="display:flex;justify-content:space-between"><div><b class="code">${esc(o.code)}</b> · ${money(o.payout)} hakediş</div>${badge(o.status)}</div>
+  const who = founder && c ? ` · ${esc(c.name)}` : "";
+  return `<article class="job"><div style="display:flex;justify-content:space-between"><div><b class="code">${esc(o.code)}</b> · ${money(o.payout)} hakediş${who}</div>${badge(o.status)}</div>
     <div class="who">${party("Alım", o.sender)}${party("Teslim", o.receiver)}</div>
     <p class="hint">${esc(o.eta||"")} · ${esc(sizeBy(o.size).label)}${o.note?" · "+esc(o.note):""}</p>
     <div class="row">${actions}<a class="btn small" href="${telHref(o.receiver.phone)}">Ara</a></div></article>`;
 }
+function founderCourier() {
+  const mine = state.orders.filter((o) => o.courierId);
+  const block = (title, list, empty) => `<h3>${title}</h3>${list.length ? list.map(jobCard).join("") : `<p class="hint">${empty}</p>`}`;
+  const notes = (state.inbox || []).filter((n) => String(n.userKey).startsWith("k:")).slice(0, 8);
+  const noteHtml = notes.length ? `<ol class="tl">${notes.map((n) => `<li><span>${esc(fmt(n.at))}</span><b>${esc(n.text)}</b></li>`).join("")}</ol>` : `<p class="hint">Henüz bildiriminiz yok.</p>`;
+  return `<div class="wrap section"><p class="eyebrow">Kurye paneli</p><h2>Kurucu</h2>
+    <p class="hint">Atanmış bütün işler. Yola çıkış ve teslim bu listeden işaretlenir.</p>
+    ${block("Yolda", mine.filter((o)=>DRIVING.has(o.status) || o.status==="teslimatta"), "Yolda iş yok.")}
+    ${block("Sırada", mine.filter((o)=>!DRIVING.has(o.status) && o.status!=="teslimatta" && !DONE.has(o.status)), "Henüz atanmış iş yok.")}
+    ${block("Kapanan", mine.filter((o)=>DONE.has(o.status)).slice(0, 8), "Kapanan teslimat yok.")}
+    <h3>Bildirimler</h3>${noteHtml}
+  </div>`;
+}
 function viewCourier() {
   const user = currentUser();
+  if (isFounder(user)) return founderCourier();
   const c = courierById(user && user.courierId);
   if (!c) return `<div class="wrap section"><h2>Kurye kaydı bulunamadı.</h2></div>`;
   state.activeCourier = c.id;
@@ -1287,7 +1318,7 @@ function viewContact() {
     <div class="split"><div>
       <div class="band" style="grid-template-columns:1fr 1fr">
         <a href="${COMPANY.phoneHref}"><strong>Telefon</strong><span>${COMPANY.phone}</span></a>
-        <a href="${waLink()}" target="_blank" rel="noopener"><strong>WhatsApp</strong><span>0532 455 00 90</span></a>
+        <a href="${waLink()}" target="_blank" rel="noopener"><strong>WhatsApp</strong><span>${COMPANY.phone}</span></a>
         <a href="mailto:${COMPANY.email}"><strong>E-posta</strong><span>${COMPANY.email}</span></a>
         <div><strong>Adres</strong><span>${esc(COMPANY.address)}</span></div>
       </div>
@@ -1366,11 +1397,11 @@ function usePrice() {
 }
 function submitBulk() {
   const user = currentUser();
-  if (!user || user.role !== "musteri") { state.afterLogin = "kurumsal"; toast("Toplu gönderi için müşteri girişi gerekir."); go("giris"); return; }
+  if (!canPlaceOrder(user)) { state.afterLogin = "kurumsal"; toast("Toplu gönderi için müşteri girişi gerekir."); go("giris"); return; }
   const ready = state.bulk.filter((r) => r.from && r.to && r.from !== r.to);
   if (!ready.length) { toast("En az bir satırda farklı ilçe seçin."); return; }
   ready.forEach((r) => {
-    const d = { ...defaultDraft(), senderName: state.contract?.company || "Kurumsal müşteri", senderPhone:"08504550090", senderEmail:COMPANY.email, senderDistrict:r.from, senderAddress:"Kurumsal alım noktası, " + r.from, receiverName:"Teslim noktası", receiverPhone:"08504550090", receiverDistrict:r.to, receiverAddress:"Kurumsal teslim noktası, " + r.to, vehicle:"moto", size:r.size, note:r.note, payMethod:"cari" };
+    const d = { ...defaultDraft(), senderName: state.contract?.company || "Kurumsal müşteri", senderPhone:COMPANY.phone, senderEmail:COMPANY.email, senderDistrict:r.from, senderAddress:"Kurumsal alım noktası, " + r.from, receiverName:"Teslim noktası", receiverPhone:COMPANY.phone, receiverDistrict:r.to, receiverAddress:"Kurumsal teslim noktası, " + r.to, vehicle:"moto", size:r.size, note:r.note, payMethod:"cari" };
     const q = computeQuote(d);
     const order = { id:"o"+Math.random().toString(36).slice(2,8), code:newCode(), createdAt:Date.now(), status:"olusturuldu", customerId:user.customerId, vehicle:"moto", urgent:false, size:r.size, note:r.note, intercity:false, sender:person(d.senderName,d.senderPhone,d.senderEmail,r.from,d.senderAddress), receiver:person(d.receiverName,d.receiverPhone,"",r.to,d.receiverAddress), price:q.price, km:q.km, eta:q.eta, payout:q.payout, pay:{method:"cari",provider:"",last4:"",status:"cari"}, courierId:null, proof:"", rating:null, failReason:"", failStage:"", finishedAt:null, timeline:[{at:Date.now(),status:"olusturuldu",note:"Toplu gönderi"}] };
     state.orders.unshift(order);
@@ -1476,7 +1507,7 @@ document.getElementById("app").addEventListener("submit", (e) => {
   if (form.id === "quick-order") {
     e.preventDefault();
     const user = currentUser();
-    if (!user || user.role !== "musteri") { state.afterLogin = "anasayfa"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
+    if (!canPlaceOrder(user)) { state.afterLogin = "anasayfa"; toast("Sipariş için müşteri girişi gerekir."); go("giris"); return; }
     const profile = user;
     const g = (n) => form.elements[n].value;
     if (g("vehicle") === "sehir") {
