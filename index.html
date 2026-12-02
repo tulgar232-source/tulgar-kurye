@@ -259,7 +259,7 @@
 <script>
 const KEY = "tulgarkurye-v5";
 const SESSION_KEY = "tulgar-session";
-const OWNER = { username:"yonetici", password:"147852", role:"yonetici", name:"Kurucu" };
+const OWNER = { username:"gusoy41", password:"147852", role:"yonetici", name:"Kurucu" };
 const COMPANY = {
   legal: "Tulgar Kurye Lojistik A.Ş.",
   phone: "0530 457 64 31",
@@ -330,6 +330,7 @@ function defaultState() {
   };
 }
 let state = load();
+save();
 (function applyHash() {
   const raw = location.hash.slice(1);
   const route = ALIAS[raw] || raw;
@@ -338,25 +339,47 @@ let state = load();
   const guarded = guard(state.route);
   if (guarded !== state.route) { state.afterLogin = state.route; state.route = guarded; history.replaceState(null, "", "#" + guarded); }
 })();
+function founderProfile() {
+  return { id:"owner", username:OWNER.username, role:"yonetici", name:"Kurucu", phone:COMPANY.phone, email:COMPANY.email, district:"İzmit", address:COMPANY.address, customerId:"owner", courierId:"" };
+}
+function ensureFounder(next) {
+  if (!Array.isArray(next.users)) next.users = [];
+  let founder = next.users.find((u) => u.role === "yonetici" || u.id === "owner");
+  if (!founder) founder = next.users.find((u) => loginKey(u.username) === "gusoy41" || loginKey(u.username) === "yonetici");
+  if (founder) {
+    founder.id = "owner";
+    founder.role = "yonetici";
+    founder.username = OWNER.username;
+    founder.name = "Kurucu";
+    founder.password = OWNER.password;
+    founder.phone = founder.phone || COMPANY.phone;
+    founder.email = founder.email || COMPANY.email;
+  } else {
+    next.users.push({ id:"owner", role:"yonetici", username:OWNER.username, name:"Kurucu", password:OWNER.password, phone:COMPANY.phone, email:COMPANY.email });
+  }
+  return next;
+}
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return defaultState();
+    if (!raw) return ensureFounder(defaultState());
     const parsed = JSON.parse(raw);
-    if (!parsed.orders || !parsed.couriers || !parsed.users) return defaultState();
+    if (!parsed.orders || !parsed.couriers || !parsed.users) return ensureFounder(defaultState());
     const next = Object.assign(defaultState(), parsed, { checkout:null, sheet:null, confirm:null, navOpen:false });
     if (!Array.isArray(next.inbox)) next.inbox = [];
     if (!Array.isArray(next.users)) next.users = [];
-    return next;
-  } catch (e) { return defaultState(); }
+    return ensureFounder(next);
+  } catch (e) { return ensureFounder(defaultState()); }
 }
 function currentUser() {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    if (saved.role === "yonetici" && saved.username === OWNER.username) {
-      return { id:"owner", username:OWNER.username, role:"yonetici", name:"Kurucu", phone:COMPANY.phone, email:COMPANY.email, district:"İzmit", address:COMPANY.address, customerId:"owner", courierId:"" };
+    const savedName = loginKey(saved.username);
+    if (saved.role === "yonetici" && (savedName === OWNER.username || savedName === "yonetici" || saved.id === "owner")) {
+      if (savedName !== OWNER.username) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id:"owner", username:OWNER.username, role:"yonetici" }));
+      return founderProfile();
     }
     const acc = (state.users || []).find((u) => u.id === saved.id && u.role === saved.role);
     if (!acc) return null;
@@ -365,8 +388,8 @@ function currentUser() {
 }
 function loginKey(value) { return String(value || "").trim().toLocaleLowerCase("tr"); }
 function userTaken(key) {
-  if (key === OWNER.username) return true;
-  return (state.users || []).some((u) => loginKey(u.username) === key || loginKey(u.email) === key);
+  if (key === OWNER.username || key === "yonetici") return true;
+  return (state.users || []).some((u) => u.role !== "yonetici" && (loginKey(u.username) === key || loginKey(u.email) === key));
 }
 function homeFor(user) {
   if (!user) return "giris";
@@ -386,8 +409,8 @@ function guard(route) {
 }
 function signIn(username, password) {
   const key = loginKey(username);
-  if (key === OWNER.username && password === OWNER.password) {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username:OWNER.username, role:"yonetici" }));
+  if ((key === OWNER.username || key === "yonetici") && password === OWNER.password) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id:"owner", username:OWNER.username, role:"yonetici" }));
     sessionStorage.removeItem("tulgar-admin");
     return true;
   }
@@ -425,7 +448,6 @@ function createCourier(form) {
   if (name.length < 2) { toast("Ad yazın."); return; }
   if (!/^[a-z0-9._-]{3,24}$/.test(username)) { toast("Kullanıcı adı 3-24 karakter olmalı."); return; }
   if (String(password).length < 6) { toast("Şifre en az 6 karakter olmalı."); return; }
-  if (plate.length < 2) { toast("Plaka yazın."); return; }
   if (!ZONES.some((z) => z[0] === zone)) { toast("İlçe seçin."); return; }
   if (userTaken(username)) { toast("Bu kullanıcı adı alınmış."); return; }
   const id = "c" + Math.random().toString(36).slice(2, 8);
@@ -980,21 +1002,28 @@ function viewHome() {
 }
 let loginError = "";
 function viewLogin() {
-  const tab = state.authTab === "kayit" ? "kayit" : "giris";
-  const tabs = `<div class="row" style="margin-top:0"><button class="btn small ${tab==="giris"?"black":""}" type="button" data-action="auth-tab" data-tab="giris">Giriş</button><button class="btn small ${tab==="kayit"?"black":""}" type="button" data-action="auth-tab" data-tab="kayit">Kayıt</button></div>`;
+  const tab = state.authTab === "kayit" ? "kayit" : state.authTab === "kurucu" ? "kurucu" : "giris";
+  const tabs = `<div class="row" style="margin-top:0"><button class="btn small ${tab==="giris"?"black":""}" type="button" data-action="auth-tab" data-tab="giris">Giriş</button><button class="btn small ${tab==="kayit"?"black":""}" type="button" data-action="auth-tab" data-tab="kayit">Kayıt</button><button class="btn small ${tab==="kurucu"?"black":""}" type="button" data-action="auth-tab" data-tab="kurucu">Kurucu girişi</button></div>`;
   const login = `<form id="login-form" class="panel" style="max-width:460px"><div class="fields">
       <label class="field wide"><span>E-posta veya kullanıcı adı</span><input name="username" autocomplete="username" /></label>
       <label class="field wide"><span>Şifre</span><input name="password" type="password" autocomplete="current-password" /></label>
     </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Giriş</button></form>`;
+  const founder = `<form id="login-form" class="panel" style="max-width:460px"><div class="fields">
+      <label class="field wide"><span>Kullanıcı adı</span><input name="username" autocomplete="username" /></label>
+      <label class="field wide"><span>Şifre</span><input name="password" type="password" autocomplete="current-password" /></label>
+    </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Kurucu girişi</button></form>`;
   const register = `<form id="register-form" class="panel" style="max-width:460px"><div class="fields">
       <label class="field wide"><span>Ad soyad</span><input name="name" autocomplete="name" /></label>
       <label class="field"><span>Telefon</span><input name="phone" inputmode="tel" autocomplete="tel" /></label>
       <label class="field"><span>E-posta</span><input name="email" type="email" autocomplete="email" /></label>
       <label class="field wide"><span>Şifre</span><input name="password" type="password" autocomplete="new-password" /></label>
     </div><p class="error">${esc(loginError)}</p><button class="btn orange" type="submit">Kayıt ol</button></form>`;
-  return `<div class="wrap section"><p class="eyebrow">Hesap</p><h2>${tab==="kayit"?"Kayıt":"Giriş"}</h2>
-    <p class="lede">${tab==="kayit"?"Müşteri hesabı açın, ardından kurye çağırın.":"Kayıtlı müşteri, kurye veya kurucu girişi."}</p>
-    ${tabs}${tab==="kayit"?register:login}</div>`;
+  const title = tab === "kayit" ? "Kayıt" : tab === "kurucu" ? "Kurucu girişi" : "Giriş";
+  const lede = tab === "kayit" ? "Müşteri hesabı açın, ardından kurye çağırın." : tab === "kurucu" ? "Kurucu hesabı müşteri, kurye ve yönetici alanlarının tümünü açar." : "Kayıtlı müşteri veya kurye girişi.";
+  const body = tab === "kayit" ? register : tab === "kurucu" ? founder : login;
+  return `<div class="wrap section"><p class="eyebrow">Hesap</p><h2>${title}</h2>
+    <p class="lede">${lede}</p>
+    ${tabs}${body}</div>`;
 }
 function viewLegal(title, paragraphs) {
   return `<div class="wrap section legal"><p class="eyebrow">Bilgi</p><h2>${title}</h2>${paragraphs.map((p)=>`<p>${p}</p>`).join("")}</div>`;
@@ -1141,7 +1170,9 @@ function trackResult() {
 }
 function myOrders() {
   const user = currentUser();
-  if (!canPlaceOrder(user)) return [];
+  if (!user) return [];
+  if (isFounder(user)) return state.orders.slice();
+  if (user.role !== "musteri") return [];
   return state.orders.filter((o) => o.customerId === user.customerId);
 }
 function noteList(userKey) {
@@ -1163,22 +1194,37 @@ function confirmBar(action, id, label) {
   if (!state.confirm || state.confirm.id !== id || state.confirm.action !== action) return `<button type="button" class="btn small" data-action="ask" data-ask="${action}" data-id="${id}">${label}</button>`;
   return `<button type="button" class="btn small black" data-action="${action}" data-id="${id}">Evet</button><button type="button" class="btn small" data-action="ask-cancel">Vazgeç</button>`;
 }
+function customerLabel(id) {
+  if (id === "owner") return "Kurucu";
+  const person = (state.users || []).find((u) => u.id === id);
+  return person ? person.name : "Müşteri";
+}
+function customerTable() {
+  const people = (state.users || []).filter((u) => u.role === "musteri");
+  if (!people.length) return `<p class="hint">Henüz kayıtlı müşteri yok.</p>`;
+  return `<table><thead><tr><th>Ad</th><th>Telefon</th><th>E-posta</th><th>Siparişler</th></tr></thead><tbody>${people.map((u) => {
+    const codes = state.orders.filter((o) => o.customerId === u.id).map((o) => o.code + " · " + (STATUS[o.status]?.[0] || o.status));
+    return `<tr><td>${esc(u.name)}</td><td>${esc(phonePretty(u.phone || ""))}</td><td>${esc(u.email || "")}</td><td>${esc(codes.join(", ") || "Sipariş yok")}</td></tr>`;
+  }).join("")}</tbody></table>`;
+}
 function viewCustomer() {
   const user = currentUser();
+  const founder = isFounder(user);
   const filters = [["aktif","Aktif"],["tumu","Tümü"],["teslim","Teslim"],["sorun","Sorun"]];
   const list = filteredOrders().map((o) => `<article class="order"><div style="display:flex;justify-content:space-between"><b class="code">${esc(o.code)}</b>${badge(o.status)}</div>
     ${mapBox(o)}
-    <p class="hint">${esc(o.sender.district)} → ${esc(o.receiver.district)} · ${money(o.price)} · Tahmini süre ${esc(o.eta||"")}</p>
+    <p class="hint">${founder ? esc(customerLabel(o.customerId)) + " · " : ""}${esc(o.sender.district)} → ${esc(o.receiver.district)} · ${money(o.price)} · Tahmini süre ${esc(o.eta||"")}</p>
     <div class="row"><button class="btn small" type="button" data-go="takip" data-code="${esc(o.code)}">Takip</button>
-      ${o.status==="olusturuldu"||o.status==="atandi" ? confirmBar("cancel", o.id, "İptal") : ""}
-      ${o.status==="teslim" ? confirmBar("return", o.id, "İade") : ""}
-      ${o.status==="teslim" ? `<span class="stars">${[1,2,3,4,5].map((n)=>`<button type="button" data-action="rate" data-id="${o.id}" data-n="${n}" class="${o.rating>=n?"on":""}">★</button>`).join("")}</span>` : ""}
-    </div></article>`).join("") || `<p class="hint">Henüz siparişiniz yok.</p>`;
-  return `<div class="wrap section"><p class="eyebrow">Müşteri paneli</p><h2>${esc(user.name)}</h2>
+      ${o.customerId === user.customerId && (o.status==="olusturuldu"||o.status==="atandi") ? confirmBar("cancel", o.id, "İptal") : ""}
+      ${o.customerId === user.customerId && o.status==="teslim" ? confirmBar("return", o.id, "İade") : ""}
+      ${o.status==="teslim" && o.customerId === user.customerId ? `<span class="stars">${[1,2,3,4,5].map((n)=>`<button type="button" data-action="rate" data-id="${o.id}" data-n="${n}" class="${o.rating>=n?"on":""}">★</button>`).join("")}</span>` : ""}
+    </div></article>`).join("") || `<p class="hint">${founder ? "Henüz sipariş yok." : "Henüz siparişiniz yok."}</p>`;
+  return `<div class="wrap section"><p class="eyebrow">Müşteri paneli</p><h2>${founder ? "Kurucu" : esc(user.name)}</h2>
+    ${founder ? `<p class="lede">Tüm müşteriler ve siparişler.</p><div class="panel"><h3>Müşteriler</h3>${customerTable()}</div>` : ""}
     <div class="row">${filters.map((f)=>`<button type="button" class="btn small" data-action="filter" data-filter="${f[0]}" aria-pressed="${state.orderFilter===f[0]}">${f[1]}</button>`).join("")}</div>
     <input id="order-q" value="${esc(state.orderQuery)}" placeholder="Ara" style="margin:8px 0" />
     <div id="order-list">${list}</div>
-    <h3>Bildirimler</h3>${noteList("c:" + user.customerId)}</div>`;
+    <h3>Bildirimler</h3>${founder ? noteList("admin") : noteList("c:" + user.customerId)}</div>`;
 }
 function failForm(id, stage) {
   const reasons = stage === "alim" ? FAIL_PICKUP : FAIL_DROP;
@@ -1243,7 +1289,7 @@ function viewAdmin() {
   ];
   const emptyCol = { Bekleyen:"Bekleyen sipariş yok.", Sahada:"Sahada sipariş yok.", Sorun:"Sorunlu sipariş yok.", Kapandı:"Kapanan sipariş yok." };
   const card = (o) => `<div class="mini"><b class="code">${esc(o.code)}</b> ${badge(o.status)}<div>${esc(o.sender.district)} → ${esc(o.receiver.district)}</div><div class="hint">${money(o.price)} · ${esc(courierName(o.courierId))}</div>
-    ${o.status==="olusturuldu"?`<select data-pick="${o.id}"><option value="">Kurye seçin</option>${state.couriers.filter(c=>c.status!=="vardiya-disi").map((c)=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.vehicle)} · ${esc(statusLabel(c.status))}</option>`).join("")}</select><button class="btn small black" type="button" data-action="assign-go" data-id="${o.id}">Kurye Ata</button>`:""}
+    ${o.status==="olusturuldu"?`<select data-pick="${o.id}"><option value="">Kurye seçin</option>${state.couriers.filter(c=>c.status!=="vardiya-disi").map((c)=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.vehicle)} · ${esc(c.plate || "Plakasız")} · ${esc(statusLabel(c.status))}</option>`).join("")}</select><button class="btn small black" type="button" data-action="assign-go" data-id="${o.id}">Kurye Ata</button>`:""}
     <div class="row">${DONE.has(o.status)?"":confirmBar("ops-cancel", o.id, "İptal")}</div></div>`;
   const editor = (c) => `<form class="fleet-edit fields" data-id="${c.id}">
       <label class="field"><span>Ad</span><input name="name" value="${esc(c.name)}" /></label>
@@ -1258,12 +1304,18 @@ function viewAdmin() {
       <label class="field"><span>Plaka</span><input name="plate" /></label>
       <label class="field"><span>İlçe</span><select name="zone">${options(ZONES.map((z)=>z[0]), "İzmit")}</select></label>
       <button class="btn small black" type="submit">Kurye ekle</button></form>`;
-  const fleet = state.couriers.length ? state.couriers.map((c)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b> · ${esc(c.vehicle)} · ${esc(c.plate)} · ${esc(c.zone||"")} · ${esc(statusLabel(c.status))}
+  const fleetRows = state.couriers.length ? `<table><thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Araç</th><th>Plaka</th><th>İlçe</th><th>Durum</th></tr></thead><tbody>${state.couriers.map((c) => {
+    const staff = (state.users || []).find((u) => u.role === "kurye" && u.courierId === c.id);
+    return `<tr><td>${esc(c.name)}</td><td>${esc(staff?.username || "")}</td><td>${esc(c.vehicle)}</td><td>${esc(c.plate || "—")}</td><td>${esc(c.zone || "")}</td><td>${esc(statusLabel(c.status))}</td></tr>`;
+  }).join("")}</tbody></table>` : `<p class="hint">Henüz kurye yok.</p>`;
+  const fleet = state.couriers.length ? state.couriers.map((c)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b> · ${esc(c.vehicle)} · ${esc(c.plate || "Plakasız")} · ${esc(c.zone||"")} · ${esc(statusLabel(c.status))}
       ${editor(c)}
-      <div class="row"><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="musait">Müsait</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="molada">Mola</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="vardiya-disi">Çıkış</button></div></div>`).join("") : `<p class="hint">Henüz kurye yok.</p>`;
+      <div class="row"><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="musait">Müsait</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="molada">Mola</button><button class="btn small" type="button" data-action="fleet" data-id="${c.id}" data-mode="vardiya-disi">Çıkış</button></div></div>`).join("") : "";
   return `<div class="wrap section"><p class="eyebrow">Yönetici paneli</p><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2>Atama ve filo</h2><button class="btn small" type="button" data-action="logout">Çıkış</button></div>
     <div class="board">${cols.map((c)=>`<section class="col"><h3>${c[0]} · ${c[1].length}</h3>${c[1].map(card).join("")||`<p class="hint">${emptyCol[c[0]]||"Kayıt yok."}</p>`}</section>`).join("")}</div>
-    <div class="split" style="margin-top:16px"><div class="panel"><h3>Kurye ekle</h3>${staff}<h3>Filo</h3>${fleet}</div>
+    <div class="panel" style="margin-top:16px"><h3>Müşteriler</h3>${customerTable()}</div>
+    <div class="panel" style="margin-top:16px"><h3>Kuryeler</h3>${fleetRows}</div>
+    <div class="split" style="margin-top:16px"><div class="panel"><h3>Kurye ekle</h3>${staff}<h3>Plaka ve filo</h3>${fleet || `<p class="hint">Henüz kurye yok.</p>`}</div>
       <div class="panel"><h3>Bildirimler</h3>${noteList("admin")}
       <h3>Akış</h3>${state.activity.length?`<ol class="tl">${state.activity.slice(0,6).map((a)=>`<li><span>${esc(fmt(a.at))}</span><b>${esc(a.text)}</b></li>`).join("")}</ol>`:`<p class="hint">Henüz hareket yok.</p>`}</div></div>
   </div>`;
@@ -1444,7 +1496,7 @@ document.getElementById("app").addEventListener("click", (e) => {
   const { action, id, mode, code, n, ask, filter } = btn.dataset;
   if (action === "menu") { state.navOpen = !state.navOpen; render(); return; }
   if (action === "social") { return; }
-  if (action === "auth-tab") { state.authTab = btn.dataset.tab === "kayit" ? "kayit" : "giris"; loginError = ""; render(); return; }
+  if (action === "auth-tab") { const tab = btn.dataset.tab; state.authTab = tab === "kayit" ? "kayit" : tab === "kurucu" ? "kurucu" : "giris"; loginError = ""; render(); return; }
   if (action === "logout") { signOut(); toast("Oturum kapatıldı."); go("anasayfa"); return; }
   if (action === "yola") { markYola(id); return; }
   if (action === "teslim-ok") { markDelivered(id); return; }
@@ -1552,7 +1604,7 @@ document.getElementById("app").addEventListener("submit", (e) => {
     if (nextPassword && nextPassword.length < 6) { toast("Yeni şifre en az 6 karakter olmalı."); return; }
     c.name = name;
     c.vehicle = form.vehicle.value === "Araba" ? "Araba" : "Motor";
-    c.plate = form.plate.value.trim() || c.plate;
+    c.plate = form.plate.value.trim();
     const staff = (state.users || []).find((u) => u.role === "kurye" && u.courierId === c.id);
     if (staff) { staff.name = name; if (nextPassword) staff.password = nextPassword; }
     save();
